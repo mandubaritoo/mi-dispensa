@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi Despensa Compartida</title>
+    <style>
+        /* Diseño simple y apto para celular */
+        body { font-family: Arial, sans-serif; background: #eef2f3; display: flex; justify-content: center; padding: 20px; }
+        .card { background: white; width: 100%; max-width: 400px; padding: 20px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        h1 { text-align: center; color: #333; }
+        .input-area { display: flex; gap: 10px; margin-bottom: 20px; }
+        input { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 5px; }
+        button { cursor: pointer; border: none; border-radius: 5px; font-weight: bold; }
+        .btn-add { background: #28a745; color: white; padding: 10px; }
+        .item { display: flex; justify-content: space-between; align-items: center; padding: 10px; border-bottom: 1px solid #eee; }
+        .controls { display: flex; align-items: center; gap: 10px; }
+        .btn-qty { background: #007bff; color: white; width: 30px; height: 30px; }
+        .btn-del { background: #ff4d4d; color: white; padding: 5px 10px; font-size: 12px; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h1>🍎 Mi Despensa</h1>
+    
+    <div class="input-area">
+        <input type="text" id="nombreItem" placeholder="Nombre del producto...">
+        <button class="btn-add" id="btnAgregar">Añadir</button>
+    </div>
+
+    <div id="listaProductos">
+        </div>
+</div>
+
+<script type="module">
+    // 1. Importar Firebase desde la web (CDN)
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getDatabase, ref, push, onValue, update, remove } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+    // 2. TUS DATOS (Los que me pasaste)
+    const firebaseConfig = {
+        apiKey: "AIzaSyCJEdYOxioDNRZBmWXgp8FrwwnRmBgs2g8",
+        authDomain: "mi-dispensa.firebaseapp.com",
+        databaseURL: "https://mi-dispensa-default-rtdb.firebaseio.com",
+        projectId: "mi-dispensa",
+        storageBucket: "mi-dispensa.firebasestorage.app",
+        messagingSenderId: "458368285768",
+        appId: "1:458368285768:web:30db6edc6372562950ec7d",
+        measurementId: "G-R193Q6YPCF"
+    };
+
+    // 3. Inicializar la conexión
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const despensaRef = ref(db, 'inventario');
+
+    // Elementos de la pantalla
+    const input = document.getElementById('nombreItem');
+    const btnAgregar = document.getElementById('btnAgregar');
+    const contenedor = document.getElementById('listaProductos');
+
+    // --- ACCIÓN: AGREGAR PRODUCTO ---
+    btnAgregar.addEventListener('click', () => {
+        const nombre = input.value;
+        if(nombre) {
+            push(despensaRef, { nombre: nombre, cantidad: 1 });
+            input.value = '';
+        }
+    });
+
+    // --- ACCIÓN: LEER DATOS Y ACTUALIZAR PANTALLA ---
+    onValue(despensaRef, (snapshot) => {
+        contenedor.innerHTML = '';
+        const data = snapshot.val();
+        for (let id in data) {
+            const item = data[id];
+            
+            const div = document.createElement('div');
+            div.className = 'item';
+            div.innerHTML = `
+                <span><strong>${item.nombre}</strong></span>
+                <div class="controls">
+                    <button class="btn-qty" onclick="cambiar('${id}', ${item.cantidad - 1})">-</button>
+                    <span>${item.cantidad}</span>
+                    <button class="btn-qty" onclick="cambiar('${id}', ${item.cantidad + 1})">+</button>
+                    <button class="btn-del" onclick="borrar('${id}')">X</button>
+                </div>
+            `;
+            contenedor.appendChild(div);
+        }
+    });
+
+    // --- FUNCIONES PARA BOTONES ---
+    window.cambiar = (id, nuevaCant) => {
+        if(nuevaCant >= 0) {
+            update(ref(db, 'inventario/' + id), { cantidad: nuevaCant });
+        }
+    };
+
+    window.borrar = (id) => {
+        if(confirm('¿Eliminar producto?')) {
+            remove(ref(db, 'inventario/' + id));
+        }
+    };
+</script>
+
+</body>
+</html>
